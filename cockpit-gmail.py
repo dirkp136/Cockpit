@@ -49,6 +49,15 @@ def short_time(dt, now):
     return f"{local:%d.%m.}"
 
 
+def all_mail(imap):
+    # the "All Mail" folder is localized ("[Gmail]/Alle Nachrichten" in German); find it by its flag
+    typ, boxes = imap.list()
+    for line in boxes or []:
+        if line and b"\\All" in line:
+            return line.rsplit(b' "/" ', 1)[-1].decode()
+    return "INBOX"
+
+
 def search(imap, query):
     typ, data = imap.uid("SEARCH", "X-GM-RAW", f'"{query}"')
     if typ != "OK":
@@ -99,7 +108,9 @@ def main():
         env = load_env(ENV)
         imap = imaplib.IMAP4_SSL("imap.gmail.com", timeout=30)
         imap.login(env["GMAIL_USER"], env["GMAIL_APP_PASSWORD"].replace(" ", ""))
-        imap.select('"[Gmail]/All Mail"', readonly=True)
+        typ, _ = imap.select(all_mail(imap), readonly=True)
+        if typ != "OK":
+            raise RuntimeError("Ordner 'Alle Nachrichten' nicht gefunden")
         unread_all = search(imap, "in:inbox is:unread")
         unread_primary = search(imap, "in:inbox is:unread category:primary")
         data.update({
