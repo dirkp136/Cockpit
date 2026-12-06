@@ -1,0 +1,1 @@
+45 3 * * * root /usr/local/bin/run-backup server /opt/cockpit/server-backup.sh >> /var/log/server-backup.log 2>&1

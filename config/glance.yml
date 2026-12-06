@@ -1,0 +1,133 @@
+server:
+  host: 127.0.0.1
+  port: 8080
+  proxied: true
+
+branding:
+  hide-footer: true
+  logo-text: DP
+
+theme:
+  background-color: 220 15 12
+  primary-color: 200 70 62
+  positive-color: 150 45 55
+  negative-color: 0 70 65
+  contrast-multiplier: 1.1
+  disable-picker: true
+
+pages:
+  - name: Cockpit
+    hide-desktop-navigation: true
+    columns:
+      - size: small
+        widgets:
+          - type: server-stats
+            title: Server
+            servers:
+              - type: local
+                name: IONOS vServer
+                hide-mountpoints-by-default: true
+                mountpoints:
+                  "/":
+                    name: Festplatte
+                    hide: false
+
+          - type: monitor
+            title: Erreichbarkeit
+            cache: 1m
+            sites:
+              - title: Tagwerk Web
+                url: https://tagwerk.dirkpenne.de
+              - title: Tagwerk API
+                url: https://tagwerk.dirkpenne.de
+                check-url: http://127.0.0.1:8787/api/status
+                alt-status-codes: [401]
+              - title: Vaultwarden
+                url: https://vault.dirkpenne.de
+              - title: Vertretungsplan
+                url: https://vertretung.dirkpenne.de
+              - title: Landingpage
+                url: https://dirkpenne.de
+
+          - type: docker-containers
+            title: Container
+            sock-path: tcp://127.0.0.1:2375
+            running-only: false
+            containers:
+              cockpit-docker-proxy:
+                hide: true
+
+      - size: full
+        widgets:
+          - type: custom-api
+            title: Tagwerk
+            title-url: https://tagwerk.dirkpenne.de
+            cache: 5m
+            url: http://127.0.0.1:8787/api/stats
+            headers:
+              Authorization: Bearer ${TAGWERK_STATS_TOKEN}
+            template: |
+              <div style="display:flex; justify-content:space-between; text-align:center; gap:10px;">
+                <div><div class="color-highlight size-h1" style="font-size:2.4rem;">{{ .JSON.Int "today" }}</div><div class="size-h6">HEUTE</div></div>
+                <div><div class="{{ if gt (.JSON.Int "overdue") 0 }}color-negative{{ else }}color-highlight{{ end }} size-h1" style="font-size:2.4rem;">{{ .JSON.Int "overdue" }}</div><div class="size-h6">ÜBERFÄLLIG</div></div>
+                <div><div class="color-highlight size-h1" style="font-size:2.4rem;">{{ .JSON.Int "open" }}</div><div class="size-h6">OFFEN</div></div>
+                <div><div class="color-positive size-h1" style="font-size:2.4rem;">{{ .JSON.Int "doneWeek" }}</div><div class="size-h6">ERLEDIGT 7 TAGE</div></div>
+              </div>
+
+              <div class="size-h6" style="margin-top:20px;">
+                Erledigt pro Tag · Vorwoche {{ .JSON.Int "donePrevWeek" }} · heute {{ .JSON.Int "doneToday" }}
+              </div>
+              <div style="display:flex; align-items:flex-end; gap:4px; height:70px; margin-top:8px;">
+                {{ range .JSON.Array "perDay" }}
+                <div title="{{ .String "day" }}: {{ .Int "done" }}" style="flex:1; height:{{ .Int "pct" }}%; min-height:2px; background:var(--color-primary); border-radius:3px 3px 0 0; opacity:0.85;"></div>
+                {{ end }}
+              </div>
+              <div class="size-h6" style="display:flex; justify-content:space-between; margin-top:4px;">
+                <span>vor 14 Tagen</span><span>heute</span>
+              </div>
+
+              <div class="size-h6" style="margin-top:20px;">Offen nach Liste</div>
+              <ul class="list list-gap-4" style="margin-top:6px;">
+                {{ range .JSON.Array "lists" }}
+                <li style="display:flex; justify-content:space-between;"><span>{{ .String "name" }}</span><span class="color-highlight">{{ .Int "open" }}</span></li>
+                {{ end }}
+              </ul>
+              {{ if gt (.JSON.Int "noDate") 0 }}<div class="size-h6" style="margin-top:8px;">davon ohne Datum: {{ .JSON.Int "noDate" }}</div>{{ end }}
+
+      - size: small
+        widgets:
+          - type: custom-api
+            title: Betrieb
+            cache: 5m
+            url: http://127.0.0.1:8099/status.json
+            template: |
+              <div class="size-h6">BACKUPS</div>
+              <ul class="list list-gap-4" style="margin-top:6px;">
+                {{ range .JSON.Array "backups" }}
+                <li style="display:flex; justify-content:space-between;"><span>{{ .String "name" }}</span><span class="{{ if .Bool "ok" }}color-positive{{ else }}color-negative{{ end }}">{{ .String "age" }}</span></li>
+                {{ else }}
+                <li class="color-negative">keine Backup-Meldung</li>
+                {{ end }}
+              </ul>
+
+              <div class="size-h6" style="margin-top:18px;">ZERTIFIKATE</div>
+              <ul class="list list-gap-4" style="margin-top:6px;">
+                {{ range .JSON.Array "certs" }}
+                <li style="display:flex; justify-content:space-between;"><span>{{ .String "name" }}</span><span class="{{ if .Bool "ok" }}color-positive{{ else }}color-negative{{ end }}">{{ .Int "days" }} T</span></li>
+                {{ end }}
+              </ul>
+
+              <div class="size-h6" style="margin-top:18px;">UPDATES</div>
+              <ul class="list list-gap-4" style="margin-top:6px;">
+                <li style="display:flex; justify-content:space-between;"><span>Ubuntu-Pakete</span>
+                  <span class="{{ if gt (.JSON.Int "apt.security") 0 }}color-negative{{ else if gt (.JSON.Int "apt.count") 0 }}color-highlight{{ else }}color-positive{{ end }}">{{ .JSON.Int "apt.count" }}{{ if gt (.JSON.Int "apt.security") 0 }} ({{ .JSON.Int "apt.security" }} Sicherheit){{ end }}</span></li>
+                {{ if .JSON.Bool "apt.reboot" }}<li class="color-negative">Neustart nötig</li>{{ end }}
+                <li style="display:flex; justify-content:space-between;"><span>Container-Images</span>
+                  <span class="{{ if gt (len (.JSON.Array "images.outdated")) 0 }}color-highlight{{ else }}color-positive{{ end }}">{{ len (.JSON.Array "images.outdated") }} von {{ .JSON.Int "images.checked" }}</span></li>
+                {{ range .JSON.Array "images.outdated" }}<li class="size-h6">↑ {{ .String "" }}</li>{{ end }}
+              </ul>
+
+              <div class="size-h6" style="margin-top:18px; display:flex; justify-content:space-between;">
+                <span>SSH-Fehlversuche 24 h</span><span class="color-highlight">{{ .JSON.Int "ssh_failed" }}</span>
+              </div>
+              <div class="size-h6" style="margin-top:10px; opacity:0.6;">Stand {{ .JSON.String "updated" }}</div>

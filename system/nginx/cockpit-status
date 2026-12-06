@@ -1,0 +1,8 @@
+# /etc/nginx/sites-available/cockpit-status: serves status.json to Glance, localhost only
+server {
+    listen 127.0.0.1:8099;
+    server_name _;
+    root /var/lib/cockpit;
+    location = /status.json { default_type application/json; }
+    location / { return 404; }
+}

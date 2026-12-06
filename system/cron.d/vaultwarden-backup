@@ -1,0 +1,1 @@
+15 3 * * * root /usr/local/bin/run-backup vaultwarden /opt/vaultwarden/backup.sh >> /var/log/vaultwarden-backup.log 2>&1

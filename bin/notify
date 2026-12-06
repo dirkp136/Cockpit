@@ -1,0 +1,6 @@
+#!/bin/sh
+# Push message via ntfy. Usage: notify TITLE MESSAGE [PRIORITY]
+# Title must be ASCII (HTTP header); the message may contain umlauts.
+[ -r /etc/cockpit/notify.env ] || { echo "notify: /etc/cockpit/notify.env missing" >&2; exit 1; }
+. /etc/cockpit/notify.env
+curl -fsS -m 20 -H "Title: $1" -H "Priority: ${3:-default}" -H "Tags: warning" -d "$2" "$NTFY_URL" > /dev/null
