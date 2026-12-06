@@ -3,6 +3,16 @@ server:
   port: 8080
   proxied: true
 
+# reload the page every 5 minutes while it is visible, and on return after a longer break
+document:
+  head: |
+    <script>
+      const loadedAt = Date.now();
+      const stale = () => !document.hidden && Date.now() - loadedAt > 5 * 60 * 1000;
+      setInterval(() => { if (stale()) location.reload(); }, 30 * 1000);
+      document.addEventListener('visibilitychange', () => { if (stale()) location.reload(); });
+    </script>
+
 branding:
   hide-footer: true
   logo-text: DP
