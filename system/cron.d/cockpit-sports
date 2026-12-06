@@ -1,1 +1,0 @@
-*/30 * * * * root /usr/bin/python3 /opt/cockpit/cockpit-sports.py

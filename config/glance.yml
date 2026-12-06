@@ -113,47 +113,37 @@ pages:
               {{ if gt (.JSON.Int "noDate") 0 }}<div class="size-h6" style="margin-top:8px;">davon ohne Datum: {{ .JSON.Int "noDate" }}</div>{{ end }}
 
           - type: custom-api
-            title: Sport
-            cache: 15m
-            url: http://127.0.0.1:8099/sports.json
+            title: Gmail
+            title-url: https://mail.google.com/mail/u/0/#inbox
+            cache: 2m
+            url: http://127.0.0.1:8099/gmail.json
             template: |
-              <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:20px;">
-                <div>
-                  <div class="size-h6">HSV{{ if .JSON.Exists "hsv.rank" }} · {{ .JSON.Int "hsv.rank" }}. Platz, {{ .JSON.Int "hsv.points" }} Pkt.{{ end }}</div>
-                  {{ if .JSON.Exists "hsv.last" }}
-                  <div style="margin-top:8px;"><span class="{{ if eq (.JSON.String "hsv.last.result") "S" }}color-positive{{ else if eq (.JSON.String "hsv.last.result") "N" }}color-negative{{ else }}color-highlight{{ end }} size-h2">{{ .JSON.String "hsv.last.score" }}</span>
-                    <span>{{ if .JSON.Bool "hsv.last.home" }}gegen{{ else }}bei{{ end }} {{ .JSON.String "hsv.last.opp" }}</span></div>
-                  {{ end }}
-                  {{ if .JSON.Exists "hsv.next" }}<div class="size-h6" style="margin-top:6px;">Nächstes: {{ .JSON.String "hsv.next.when" }} {{ if .JSON.Bool "hsv.next.home" }}gegen{{ else }}bei{{ end }} {{ .JSON.String "hsv.next.opp" }}</div>{{ end }}
-                  {{ if not (.JSON.Exists "hsv.rank") }}<div class="size-h6">keine Daten</div>{{ end }}
-                </div>
-
-                <div>
-                  <div class="size-h6">FORMEL 1</div>
-                  {{ if .JSON.Exists "f1.next.name" }}
-                  <div style="margin-top:8px;"><span class="color-highlight size-h2">{{ .JSON.Int "f1.next.days" }} T</span> <span>{{ .JSON.String "f1.next.name" }}</span></div>
-                  <div class="size-h6" style="margin-top:6px;">{{ .JSON.String "f1.next.when" }}</div>
-                  {{ else if .JSON.Exists "f1.top" }}
-                  <div style="margin-top:8px;" class="color-highlight">Saisonpause</div>
-                  {{ end }}
-                  <ul class="list" style="margin-top:6px;">
-                    {{ range .JSON.Array "f1.top" }}<li class="size-h6" style="display:flex; justify-content:space-between;"><span>{{ .String "pos" }}. {{ .String "name" }}</span><span>{{ .String "points" }}</span></li>{{ end }}
-                  </ul>
-                  {{ if not (.JSON.Exists "f1.top") }}<div class="size-h6">keine Daten</div>{{ end }}
-                </div>
-
-                <div>
-                  <div class="size-h6">COWBOYS{{ if .JSON.Exists "nfl.record" }} · {{ .JSON.String "nfl.record" }}, {{ .JSON.String "nfl.standing" }}{{ end }}</div>
-                  {{ if .JSON.Exists "nfl.last" }}
-                  <div style="margin-top:8px;"><span class="{{ if eq (.JSON.String "nfl.last.result") "S" }}color-positive{{ else if eq (.JSON.String "nfl.last.result") "N" }}color-negative{{ else }}color-highlight{{ end }} size-h2">{{ .JSON.String "nfl.last.score" }}</span>
-                    <span>{{ if .JSON.Bool "nfl.last.home" }}vs{{ else }}@{{ end }} {{ .JSON.String "nfl.last.opp" }}</span></div>
-                  {{ end }}
-                  {{ if .JSON.Exists "nfl.next" }}<div class="size-h6" style="margin-top:6px;">Nächstes: {{ .JSON.String "nfl.next.when" }} {{ if .JSON.Bool "nfl.next.home" }}vs{{ else }}@{{ end }} {{ .JSON.String "nfl.next.opp" }}</div>{{ end }}
-                  {{ if not (.JSON.Exists "nfl.record") }}<div class="size-h6">keine Daten</div>{{ end }}
-                </div>
+              {{ if .JSON.Bool "ok" }}
+              <div style="display:flex; gap:28px; text-align:center;">
+                <div><div class="{{ if gt (.JSON.Int "primary") 0 }}color-highlight{{ else }}color-positive{{ end }} size-h1" style="font-size:2.4rem;">{{ .JSON.Int "primary" }}</div><div class="size-h6">UNGELESEN ALLGEMEIN</div></div>
+                <div><div class="color-highlight size-h1" style="font-size:2.4rem;">{{ .JSON.Int "unread" }}</div><div class="size-h6">UNGELESEN GESAMT</div></div>
+                <div><div class="color-highlight size-h1" style="font-size:2.4rem;">{{ .JSON.Int "starred" }}</div><div class="size-h6">MARKIERT</div></div>
               </div>
+              <ul class="list list-gap-10" style="margin-top:18px;">
+                {{ range .JSON.Array "mails" }}
+                <li>
+                  <a href="{{ .String "url" }}" target="_blank" rel="noreferrer" style="display:flex; justify-content:space-between; gap:12px;">
+                    <span style="min-width:0;">
+                      <span class="color-highlight">{{ .String "from" }}</span>
+                      <span class="size-h6" style="display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ .String "subject" }}</span>
+                    </span>
+                    <span class="size-h6" style="flex-shrink:0;">{{ .String "time" }}</span>
+                  </a>
+                </li>
+                {{ else }}
+                <li class="color-positive">Keine ungelesenen Mails in „Allgemein“</li>
+                {{ end }}
+              </ul>
+              {{ else }}
+              <div class="color-negative">Gmail nicht erreichbar</div>
+              <div class="size-h6" style="margin-top:6px;">{{ .JSON.String "error" }}</div>
+              {{ end }}
               <div class="size-h6" style="margin-top:14px; opacity:0.6;">Stand {{ .JSON.String "updated" }}</div>
-
       - size: small
         widgets:
           - type: custom-api

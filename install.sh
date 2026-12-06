@@ -7,6 +7,8 @@ cd "$(dirname "$0")"
 
 install -m 755 bin/notify bin/run-backup /usr/local/bin/
 install -m 644 system/cron.d/* /etc/cron.d/
+# removed features
+rm -f /etc/cron.d/cockpit-sports /var/lib/cockpit/sports.json
 install -m 644 system/nginx/cockpit-status /etc/nginx/sites-available/cockpit-status
 ln -sf /etc/nginx/sites-available/cockpit-status /etc/nginx/sites-enabled/cockpit-status
 nginx -t && systemctl reload nginx

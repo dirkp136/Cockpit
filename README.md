@@ -1,7 +1,7 @@
 # Cockpit
 
 Dashboard auf cockpit.dirkpenne.de für den IONOS-vServer: Serverzustand, Erreichbarkeit der Dienste,
-Container, Tagwerk-Statistik, Sport (HSV, Formel 1, Cowboys) und Betrieb (Backups, Zertifikate, Updates, SSH-Fehlversuche).
+Container, Tagwerk-Statistik, Gmail-Posteingang und Betrieb (Backups, Zertifikate, Updates, SSH-Fehlversuche).
 Zugang nur per Google-Login mit den Adressen aus `emails.txt`.
 
 Ausführliche Anleitung: Notion, „Cockpit-Dashboard auf cockpit.dirkpenne.de einrichten“.
@@ -13,14 +13,14 @@ nginx (cockpit.dirkpenne.de, HTTPS) -> oauth2-proxy 127.0.0.1:4180 -> Glance 127
 Glance -> docker-socket-proxy 127.0.0.1:2375   (nur Container-Liste)
        -> Tagwerk-API 127.0.0.1:8787/api/stats  (Bearer-Token)
        -> nginx 127.0.0.1:8099/status.json      (von cockpit-status.py, stündlich)
-       -> nginx 127.0.0.1:8099/sports.json      (von cockpit-sports.py, halbstündlich)
+       -> nginx 127.0.0.1:8099/gmail.json       (von cockpit-gmail.py, alle 5 Minuten)
 ```
 
 | Datei | Zweck | Auf dem Server |
 | --- | --- | --- |
 | `docker-compose.yml`, `config/glance.yml` | Glance, oauth2-proxy, docker-socket-proxy | /opt/cockpit |
 | `cockpit-status.py` | sammelt Backups, Zertifikate, Updates, SSH-Fehlversuche | /opt/cockpit, Cron stündlich |
-| `cockpit-sports.py` | HSV (OpenLigaDB), Formel 1 (Jolpica), Cowboys (ESPN) | /opt/cockpit, Cron alle 30 Min. |
+| `cockpit-gmail.py` | Gmail-Überblick per IMAP (nur lesend, App-Passwort) | /opt/cockpit, Cron alle 5 Min. |
 | `cockpit-alert.py` | Push-Sammelmeldung bei Problemen | /opt/cockpit, Cron 9:10 |
 | `server-backup.sh` | restic-Backup nach Google Drive | /opt/cockpit, Cron 3:45 |
 | `bin/run-backup` | führt Backups aus, Erfolgsmarke fürs Cockpit, Push bei Fehler | /usr/local/bin |
@@ -28,7 +28,7 @@ Glance -> docker-socket-proxy 127.0.0.1:2375   (nur Container-Liste)
 | `system/` | nginx-Sites und Cron-Dateien | /etc/nginx, /etc/cron.d |
 
 Nicht im Repository: `.env`, `emails.txt`, `/etc/cockpit/notify.env` (ntfy-Thema),
-`/etc/cockpit/restic-password`.
+`/etc/cockpit/restic-password`, `/etc/cockpit/gmail.env` (Gmail-Adresse und App-Passwort).
 
 ## Änderungen ausrollen
 
