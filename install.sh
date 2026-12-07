@@ -5,7 +5,10 @@
 set -eu
 cd "$(dirname "$0")"
 
-install -m 755 bin/notify bin/run-backup /usr/local/bin/
+install -m 755 bin/notify bin/run-backup bin/ssh-login-notify /usr/local/bin/
+# push on every SSH login; "optional" so a failing script can never block a login
+grep -q ssh-login-notify /etc/pam.d/sshd || \
+    echo 'session optional pam_exec.so quiet /usr/local/bin/ssh-login-notify' >> /etc/pam.d/sshd
 install -m 644 system/cron.d/* /etc/cron.d/
 # removed features
 rm -f /etc/cron.d/cockpit-sports /var/lib/cockpit/sports.json

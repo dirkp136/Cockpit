@@ -1,0 +1,6 @@
+#!/bin/sh
+# Called by pam_exec when an SSH session opens: push a short note. Never blocks or fails the login.
+[ "$PAM_TYPE" = "open_session" ] || exit 0
+(/usr/local/bin/notify "SSH login $PAM_USER" "Anmeldung von ${PAM_RHOST:-unbekannt} am $(TZ=Europe/Berlin date '+%d.%m.%Y um %H:%M')" default \
+    < /dev/null > /dev/null 2>&1 &)
+exit 0

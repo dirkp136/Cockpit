@@ -177,7 +177,17 @@ pages:
                 {{ range .JSON.Array "images.outdated" }}<li class="size-h6">↑ {{ .String "" }}</li>{{ end }}
               </ul>
 
-              <div class="size-h6" style="margin-top:18px; display:flex; justify-content:space-between;">
-                <span>SSH-Fehlversuche 24 h</span><span class="color-highlight">{{ .JSON.Int "ssh_failed" }}</span>
+              <div class="size-h6" style="margin-top:18px;">SSH-ANMELDUNGEN 24 H</div>
+              <ul class="list list-gap-4" style="margin-top:6px;">
+                {{ range .JSON.Array "ssh_logins" }}
+                <li style="display:flex; justify-content:space-between; gap:8px;"><span>{{ .String "user" }} · {{ .String "ip" }}</span><span class="size-h6">{{ .String "last" }}{{ if gt (.Int "count") 1 }} ({{ .Int "count" }}×){{ end }}</span></li>
+                {{ else }}
+                <li class="size-h6">keine</li>
+                {{ end }}
+              </ul>
+              {{ if .JSON.Exists "banned" }}
+              <div class="size-h6" style="margin-top:10px; display:flex; justify-content:space-between;">
+                <span>fail2ban gesperrt</span><span class="color-highlight">{{ .JSON.Int "banned" }}</span>
               </div>
+              {{ end }}
               <div class="size-h6" style="margin-top:10px; opacity:0.6;">Stand {{ .JSON.String "updated" }}</div>

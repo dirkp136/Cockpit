@@ -7,15 +7,18 @@ by nginx on 127.0.0.1:8099 only.
 import glob
 import json
 import os
+import re
 import subprocess
 import sys
 import time
 from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 
 OUT_DIR = os.environ.get("COCKPIT_DIR", "/var/lib/cockpit")
 LE_DIR = os.environ.get("LE_DIR", "/etc/letsencrypt/live")
 BACKUP_MAX_HOURS = 26  # daily backups, some slack
 CERT_WARN_DAYS = 14
+TZ = ZoneInfo("Europe/Berlin")  # the server itself runs on UTC
 
 
 def run(cmd, timeout=60):
@@ -84,20 +87,46 @@ def image_updates():
     return {"checked": checked, "outdated": outdated, "error": False}
 
 
-def ssh_failures():
-    code, stdout, _ = run(["journalctl", "-u", "ssh", "--since", "24 hours ago", "--no-pager", "-q"])
-    return sum(1 for l in stdout.splitlines() if "Failed password" in l or "Invalid user" in l)
+ACCEPTED = re.compile(r"^(\S+) .*Accepted (\S+) for (\S+) from (\S+)")
+
+
+def ssh_logins(now):
+    # successful logins in the last 24 h, grouped by user and address, newest first
+    code, stdout, _ = run(["journalctl", "-u", "ssh", "--since", "24 hours ago", "--no-pager", "-q",
+                           "-o", "short-iso", "--grep", "Accepted"])
+    seen = {}
+    for line in stdout.splitlines():
+        m = ACCEPTED.match(line)
+        if not m:
+            continue
+        ts = datetime.fromisoformat(m.group(1)).timestamp()
+        key = (m.group(3), m.group(4))
+        entry = seen.setdefault(key, {"user": key[0], "ip": key[1], "count": 0, "ts": 0})
+        entry["count"] += 1
+        entry["ts"] = max(entry["ts"], ts)
+    out = sorted(seen.values(), key=lambda e: e["ts"], reverse=True)
+    for e in out:
+        local = datetime.fromtimestamp(e.pop("ts"), TZ)
+        e["last"] = local.strftime("%H:%M") if local.date() == datetime.now(TZ).date() else local.strftime("gestern %H:%M")
+    return out
+
+
+def banned():
+    code, stdout, _ = run(["fail2ban-client", "status", "sshd"])
+    m = re.search(r"Currently banned:\s*(\d+)", stdout)
+    return int(m.group(1)) if m else None
 
 
 def main():
     now = time.time()
     data = {
-        "updated": datetime.now().strftime("%d.%m. %H:%M"),
+        "updated": datetime.now(TZ).strftime("%d.%m. %H:%M"),
         "backups": backups(now),
         "certs": certs(now),
         "apt": apt_updates(),
         "images": image_updates(),
-        "ssh_failed": ssh_failures(),
+        "ssh_logins": ssh_logins(now),
+        "banned": banned(),
     }
     data["backups_ok"] = all(b["ok"] for b in data["backups"])
     data["certs_ok"] = all(c["ok"] for c in data["certs"])
