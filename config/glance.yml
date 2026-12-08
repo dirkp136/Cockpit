@@ -67,84 +67,8 @@ pages:
               - title: Landingpage
                 url: https://dirkpenne.de
 
-          - type: docker-containers
-            title: Container
-            sock-path: tcp://127.0.0.1:2375
-            running-only: false
-            containers:
-              cockpit-docker-proxy:
-                hide: true
 
       - size: full
-        widgets:
-          - type: custom-api
-            title: Tagwerk
-            title-url: https://tagwerk.dirkpenne.de
-            cache: 5m
-            url: http://127.0.0.1:8787/api/stats
-            headers:
-              Authorization: Bearer ${TAGWERK_STATS_TOKEN}
-            template: |
-              <div style="display:flex; justify-content:space-between; text-align:center; gap:10px;">
-                <div><div class="color-highlight size-h1" style="font-size:2.4rem;">{{ .JSON.Int "today" }}</div><div class="size-h6">HEUTE</div></div>
-                <div><div class="{{ if gt (.JSON.Int "overdue") 0 }}color-negative{{ else }}color-highlight{{ end }} size-h1" style="font-size:2.4rem;">{{ .JSON.Int "overdue" }}</div><div class="size-h6">ÜBERFÄLLIG</div></div>
-                <div><div class="color-highlight size-h1" style="font-size:2.4rem;">{{ .JSON.Int "open" }}</div><div class="size-h6">OFFEN</div></div>
-                <div><div class="color-positive size-h1" style="font-size:2.4rem;">{{ .JSON.Int "doneWeek" }}</div><div class="size-h6">ERLEDIGT 7 TAGE</div></div>
-              </div>
-
-              <div class="size-h6" style="margin-top:20px;">
-                Erledigt pro Tag · Vorwoche {{ .JSON.Int "donePrevWeek" }} · heute {{ .JSON.Int "doneToday" }}
-              </div>
-              <div style="display:flex; align-items:flex-end; gap:4px; height:70px; margin-top:8px;">
-                {{ range .JSON.Array "perDay" }}
-                <div title="{{ .String "day" }}: {{ .Int "done" }}" style="flex:1; height:{{ .Int "pct" }}%; min-height:2px; background:var(--color-primary); border-radius:3px 3px 0 0; opacity:0.85;"></div>
-                {{ end }}
-              </div>
-              <div class="size-h6" style="display:flex; justify-content:space-between; margin-top:4px;">
-                <span>vor 14 Tagen</span><span>heute</span>
-              </div>
-
-              <div class="size-h6" style="margin-top:20px;">Offen nach Liste</div>
-              <ul class="list list-gap-4" style="margin-top:6px;">
-                {{ range .JSON.Array "lists" }}
-                <li style="display:flex; justify-content:space-between;"><span>{{ .String "name" }}</span><span class="color-highlight">{{ .Int "open" }}</span></li>
-                {{ end }}
-              </ul>
-              {{ if gt (.JSON.Int "noDate") 0 }}<div class="size-h6" style="margin-top:8px;">davon ohne Datum: {{ .JSON.Int "noDate" }}</div>{{ end }}
-
-          - type: custom-api
-            title: Gmail
-            title-url: https://mail.google.com/mail/u/0/#inbox
-            cache: 2m
-            url: http://127.0.0.1:8099/gmail.json
-            template: |
-              {{ if .JSON.Bool "ok" }}
-              <div style="display:flex; gap:28px; text-align:center;">
-                <div><div class="{{ if gt (.JSON.Int "primary") 0 }}color-highlight{{ else }}color-positive{{ end }} size-h1" style="font-size:2.4rem;">{{ .JSON.Int "primary" }}</div><div class="size-h6">UNGELESEN ALLGEMEIN</div></div>
-                <div><div class="color-highlight size-h1" style="font-size:2.4rem;">{{ .JSON.Int "unread" }}</div><div class="size-h6">UNGELESEN GESAMT</div></div>
-                <div><div class="color-highlight size-h1" style="font-size:2.4rem;">{{ .JSON.Int "starred" }}</div><div class="size-h6">MARKIERT</div></div>
-              </div>
-              <ul class="list list-gap-10" style="margin-top:18px;">
-                {{ range .JSON.Array "mails" }}
-                <li>
-                  <a href="{{ .String "url" }}" target="_blank" rel="noreferrer" style="display:flex; justify-content:space-between; gap:12px;">
-                    <span style="min-width:0;">
-                      <span class="color-highlight">{{ .String "from" }}</span>
-                      <span class="size-h6" style="display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ .String "subject" }}</span>
-                    </span>
-                    <span class="size-h6" style="flex-shrink:0;">{{ .String "time" }}</span>
-                  </a>
-                </li>
-                {{ else }}
-                <li class="color-positive">Keine ungelesenen Mails in „Allgemein“</li>
-                {{ end }}
-              </ul>
-              {{ else }}
-              <div class="color-negative">Gmail nicht erreichbar</div>
-              <div class="size-h6" style="margin-top:6px;">{{ .JSON.String "error" }}</div>
-              {{ end }}
-              <div class="size-h6" style="margin-top:14px; opacity:0.6;">Stand {{ .JSON.String "updated" }}</div>
-      - size: small
         widgets:
           - type: custom-api
             title: Betrieb
@@ -191,3 +115,12 @@ pages:
               </div>
               {{ end }}
               <div class="size-h6" style="margin-top:10px; opacity:0.6;">Stand {{ .JSON.String "updated" }}</div>
+
+          - type: docker-containers
+            title: Container
+            sock-path: tcp://127.0.0.1:2375
+            running-only: false
+            containers:
+              cockpit-docker-proxy:
+                hide: true
+

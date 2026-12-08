@@ -12,6 +12,7 @@ grep -q ssh-login-notify /etc/pam.d/sshd || \
 install -m 644 system/cron.d/* /etc/cron.d/
 # removed features
 rm -f /etc/cron.d/cockpit-sports /var/lib/cockpit/sports.json
+rm -f /etc/cron.d/cockpit-gmail /var/lib/cockpit/gmail.json
 install -m 644 system/nginx/cockpit-status /etc/nginx/sites-available/cockpit-status
 ln -sf /etc/nginx/sites-available/cockpit-status /etc/nginx/sites-enabled/cockpit-status
 nginx -t && systemctl reload nginx
